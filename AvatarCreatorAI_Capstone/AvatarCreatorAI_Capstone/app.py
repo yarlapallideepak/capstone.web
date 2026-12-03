@@ -19,7 +19,7 @@ app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
 
 APP_NAME = "AvatarCreator AI"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 
 # ==========================================
 # 3. SUPABASE CONFIGURATION
@@ -32,12 +32,19 @@ supabase = None
 
 if SUPABASE_URL and SUPABASE_KEY:
     try:
-        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+        supabase = create_client(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        )
         print("Supabase connected successfully!")
+
     except Exception:
-        app.logger.exception("Supabase initialization failed")
+        app.logger.exception(
+            "Supabase initialization failed"
+        )
 else:
     print("Warning: Supabase credentials are missing.")
+
 
 # ==========================================
 # 4. AVATAR PRESETS
@@ -81,6 +88,7 @@ PRESETS = [
         "description": "Fresh greens and a crisp look"
     }
 ]
+
 
 # ==========================================
 # 5. HOME PAGE
@@ -155,7 +163,10 @@ def feedback():
 
     payload = request.get_json(silent=True) or {}
 
-    message = str(payload.get("message", "")).strip()
+    message = str(
+        payload.get("message", "")
+    ).strip()
+
     rating = payload.get("rating")
 
     if not message and rating is None:
@@ -193,11 +204,15 @@ def feedback():
         return jsonify({
             "success": True,
             "message": "Feedback saved successfully!",
-            "received_at": datetime.now(timezone.utc).isoformat()
+            "received_at": datetime.now(
+                timezone.utc
+            ).isoformat()
         }), 201
 
     except Exception:
-        app.logger.exception("Feedback storage failed")
+        app.logger.exception(
+            "Feedback storage failed"
+        )
 
         return jsonify({
             "success": False,
@@ -220,9 +235,17 @@ def save_avatar():
 
     payload = request.get_json(silent=True) or {}
 
-    name = str(payload.get("name", "")).strip()
-    preset = str(payload.get("preset", "")).strip()
-    avatar_url = str(payload.get("avatar_url", "")).strip()
+    name = str(
+        payload.get("name", "")
+    ).strip()
+
+    preset = str(
+        payload.get("preset", "")
+    ).strip()
+
+    avatar_url = str(
+        payload.get("avatar_url", "")
+    ).strip()
 
     if not name or not preset:
         return jsonify({
@@ -236,16 +259,18 @@ def save_avatar():
             "error": "Avatar name must be under 100 characters."
         }), 400
 
-    if not any(item["id"] == preset for item in PRESETS):
+    if not any(
+        item["id"] == preset for item in PRESETS
+    ):
         return jsonify({
             "success": False,
             "error": "Invalid avatar preset."
         }), 400
 
-    if avatar_url and not avatar_url.startswith(("https://", "http://")):
+    if avatar_url and not avatar_url.startswith("https://"):
         return jsonify({
             "success": False,
-            "error": "Invalid avatar URL."
+            "error": "Avatar URL must use HTTPS."
         }), 400
 
     try:
@@ -263,7 +288,9 @@ def save_avatar():
         }), 201
 
     except Exception:
-        app.logger.exception("Avatar saving failed")
+        app.logger.exception(
+            "Avatar saving failed"
+        )
 
         return jsonify({
             "success": False,
@@ -300,7 +327,9 @@ def get_avatars():
         })
 
     except Exception:
-        app.logger.exception("Avatar retrieval failed")
+        app.logger.exception(
+            "Avatar retrieval failed"
+        )
 
         return jsonify({
             "success": False,
@@ -312,7 +341,10 @@ def get_avatars():
 # 12. DELETE SAVED AVATAR
 # ==========================================
 
-@app.route("/api/avatars/<int:avatar_id>", methods=["DELETE"])
+@app.route(
+    "/api/avatars/<int:avatar_id>",
+    methods=["DELETE"]
+)
 def delete_avatar(avatar_id):
 
     if supabase is None:
@@ -342,7 +374,9 @@ def delete_avatar(avatar_id):
         })
 
     except Exception:
-        app.logger.exception("Avatar deletion failed")
+        app.logger.exception(
+            "Avatar deletion failed"
+        )
 
         return jsonify({
             "success": False,
@@ -378,13 +412,14 @@ def server_error(error):
 
 if __name__ == "__main__":
 
-    # Default port changed from 5000 to 5001
     port = int(os.environ.get("PORT", 5001))
 
     print("===================================")
     print(f"{APP_NAME} is starting...")
     print(f"Port: {port}")
-    print(f"Supabase: {'Connected' if supabase else 'Not configured'}")
+    print(
+        f"Supabase: {'Connected' if supabase else 'Not configured'}"
+    )
     print("===================================")
 
     app.run(
