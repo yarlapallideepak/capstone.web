@@ -1,12 +1,30 @@
 
 from flask import Flask, jsonify, render_template, request
 from datetime import datetime, timezone
+from supabase import create_client
+from dotenv import load_dotenv
 import os
+
+# Load environment variables
+load_dotenv()
 
 # Initialize Flask application
 app = Flask(__name__)
-
 app.config["JSON_SORT_KEYS"] = False
+
+# Supabase configuration
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+supabase = None
+
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+        print("Supabase connected successfully!")
+    except Exception as e:
+        print("Supabase connection error:", str(e))
+
 
 # Avatar presets
 PRESETS = [
@@ -61,7 +79,8 @@ def health():
     return jsonify({
         "status": "ok",
         "app": "AvatarCreator AI",
-        "version": "1.0.0",
+        "version": "2.0.0",
+        "supabase_configured": supabase is not None,
         "timestamp": datetime.now(timezone.utc).isoformat()
     })
 
@@ -96,7 +115,7 @@ def get_preset(preset_id):
     })
 
 
-# Feedback API
+# Submit feedback and save to Supabase
 @app.route("/api/feedback", methods=["POST"])
 def feedback():
     payload = request.get_json(silent=True) or {}
@@ -121,12 +140,108 @@ def feedback():
                 "error": "Rating must be between 1 and 5."
             }), 400
 
-    # Demo endpoint: feedback is not stored
-    return jsonify({
-        "success": True,
-        "received_at": datetime.now(timezone.utc).isoformat(),
-        "message": "Thanks for helping improve AvatarCreator AI."
-    }), 201
+    if supabase is None:
+        return jsonify({
+            "success": False,
+            "error": "Supabase is not configured."
+        }), 503
+
+    try:
+        result = supabase.table("feedback").insert({
+            "message": message,
+            "rating": rating
+        }).execute()
+
+        return jsonify({
+            "success": True,
+            "received_at": datetime.now(timezone.utc).isoformat(),
+            "message": "Thanks for helping improve AvatarCreator AI."
+        }), 201
+
+    except Exception as e:
+        app.logger.exception("Feedback storage failed")
+        return jsonify({
+            "success": False,
+            "error": "Unable to save feedback."
+        }), 500
+
+
+# Save avatar information
+@app.route("/api/avatars", methods=["POST"])
+def save_avatar():
+    if supabase is None:
+        return jsonify({
+            "success": False,
+            "error": "Supabase is not configured."
+        }), 503
+
+    payload = request.get_json(silent=True) or {}
+
+    name = str(payload.get("name", "")).strip()
+    preset = str(payload.get("preset", "")).strip()
+    avatar_url = str(payload.get("avatar_url", "")).strip()
+
+    if not name or not preset:
+        return jsonify({
+            "success": False,
+            "error": "Avatar name and preset are required."
+        }), 400
+
+    if not any(item["id"] == preset for item in PRESETS):
+        return jsonify({
+            "success": False,
+            "error": "Invalid avatar preset."
+        }), 400
+
+    try:
+        result = supabase.table("avatars").insert({
+            "name": name,
+            "preset": preset,
+            "avatar_url": avatar_url or None
+        }).execute()
+
+        return jsonify({
+            "success": True,
+            "message": "Avatar saved successfully!",
+            "data": result.data
+        }), 201
+
+    except Exception:
+        app.logger.exception("Avatar storage failed")
+        return jsonify({
+            "success": False,
+            "error": "Unable to save avatar."
+        }), 500
+
+
+# Get saved avatars
+@app.route("/api/avatars", methods=["GET"])
+def get_avatars():
+    if supabase is None:
+        return jsonify({
+            "success": False,
+            "error": "Supabase is not configured."
+        }), 503
+
+    try:
+        result = (
+            supabase.table("avatars")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        return jsonify({
+            "success": True,
+            "avatars": result.data
+        })
+
+    except Exception:
+        app.logger.exception("Avatar retrieval failed")
+        return jsonify({
+            "success": False,
+            "error": "Unable to retrieve avatars."
+        }), 500
 
 
 # Custom 404 response
