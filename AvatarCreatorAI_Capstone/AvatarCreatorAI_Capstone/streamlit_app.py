@@ -6,8 +6,10 @@ from supabase import create_client
 from dotenv import load_dotenv
 
 # ==========================================
-# 1. PAGE CONFIGURATION
+# 1. CONFIGURATION
 # ==========================================
+
+load_dotenv()
 
 st.set_page_config(
     page_title="AvatarCreator AI",
@@ -16,10 +18,11 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-load_dotenv()
+APP_NAME = "AvatarCreator AI"
+APP_VERSION = "3.0.0"
 
 # ==========================================
-# 2. SUPABASE CONFIGURATION
+# 2. SUPABASE CONNECTION
 # ==========================================
 
 def get_secret(name):
@@ -36,125 +39,193 @@ def get_secret(name):
 SUPABASE_URL = get_secret("SUPABASE_URL")
 SUPABASE_KEY = get_secret("SUPABASE_KEY")
 
-supabase = None
+@st.cache_resource
+def connect_supabase(url, key):
+    if not url or not key:
+        return None
 
-if SUPABASE_URL and SUPABASE_KEY:
     try:
-        supabase = create_client(
-            SUPABASE_URL,
-            SUPABASE_KEY
-        )
+        return create_client(url, key)
     except Exception as error:
-        st.error(f"Supabase initialization failed: {error}")
+        st.error(f"Supabase connection failed: {error}")
+        return None
+
+
+supabase = connect_supabase(SUPABASE_URL, SUPABASE_KEY)
 
 # ==========================================
 # 3. AVATAR PRESETS
 # ==========================================
 
-PRESETS = [
-    {
-        "id": "studio",
+PRESETS = {
+    "studio": {
         "name": "Studio Portrait",
         "style": "Minimal",
         "description": "Clean, professional profile portrait",
-        "emoji": "📸"
+        "emoji": "👨‍💼",
+        "color": "#64748b"
     },
-    {
-        "id": "pixel",
+    "pixel": {
         "name": "Pixel Pop",
         "style": "Playful",
         "description": "Bold colors and a fun creator look",
-        "emoji": "🎮"
+        "emoji": "🧑‍🎤",
+        "color": "#a855f7"
     },
-    {
-        "id": "soft",
+    "soft": {
         "name": "Soft Pastel",
         "style": "Pastel",
         "description": "Gentle colors with a friendly feel",
-        "emoji": "🌸"
+        "emoji": "🧑‍🎨",
+        "color": "#ec4899"
     },
-    {
-        "id": "midnight",
+    "midnight": {
         "name": "Midnight Pro",
         "style": "Modern",
         "description": "A sleek, dark, high-contrast avatar",
-        "emoji": "🌙"
+        "emoji": "🕴️",
+        "color": "#334155"
     },
-    {
-        "id": "sunrise",
+    "sunrise": {
         "name": "Sunrise",
         "style": "Warm",
         "description": "Warm colors with an optimistic vibe",
-        "emoji": "🌅"
+        "emoji": "🧑‍🚀",
+        "color": "#f97316"
     },
-    {
-        "id": "mint",
+    "mint": {
         "name": "Mint Mode",
         "style": "Fresh",
         "description": "Fresh greens and a crisp look",
-        "emoji": "🍃"
+        "emoji": "🧑‍💻",
+        "color": "#10b981"
     }
-]
+}
 
 # ==========================================
-# 4. CUSTOM UI
+# 4. CUSTOM CSS
 # ==========================================
 
 st.markdown("""
 <style>
 .stApp {
-    background: linear-gradient(135deg, #101326, #171b35);
+    background: linear-gradient(135deg, #0f172a, #111827);
     color: white;
 }
 
 section[data-testid="stSidebar"] {
-    background: #111529;
+    background: #111827;
 }
 
-.hero {
-    padding: 30px;
-    border-radius: 20px;
-    background: linear-gradient(120deg, #4936a8, #176f91);
-    margin-bottom: 25px;
-}
-
-.hero h1 {
+.main-title {
     font-size: 42px;
-    color: white;
-    margin-bottom: 8px;
+    font-weight: 800;
+    color: #a78bfa;
 }
 
-.hero p {
+.subtitle {
+    color: #cbd5e1;
     font-size: 17px;
-    color: #e5e7eb;
 }
 
-div[data-testid="stMetric"] {
-    background: #202744;
-    padding: 18px;
-    border-radius: 14px;
+.avatar-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 18px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 15px;
 }
 
-div[data-testid="stForm"] {
-    background: #202744;
-    padding: 18px;
-    border-radius: 15px;
+.avatar-emoji {
+    font-size: 75px;
 }
 
-.stButton button {
+.status {
+    background: #064e3b;
+    padding: 12px;
     border-radius: 10px;
-    font-weight: bold;
+    color: #a7f3d0;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 # ==========================================
-# 5. SIDEBAR
+# 5. HELPER FUNCTIONS
 # ==========================================
 
-st.sidebar.title("🎨 AvatarCreator AI")
-st.sidebar.caption("Your AI Avatar Studio")
+def save_avatar(name, preset, avatar_url):
+    if supabase is None:
+        return False, "Supabase is not configured."
+
+    try:
+        result = supabase.table("avatars").insert({
+            "name": name,
+            "preset": preset,
+            "avatar_url": avatar_url or None
+        }).execute()
+
+        return True, "Avatar saved successfully!"
+
+    except Exception as error:
+        return False, f"Unable to save avatar: {error}"
+
+
+def get_avatars():
+    if supabase is None:
+        return []
+
+    try:
+        result = (
+            supabase.table("avatars")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return result.data or []
+
+    except Exception as error:
+        st.error(f"Could not retrieve avatars: {error}")
+        return []
+
+
+def delete_avatar(avatar_id):
+    if supabase is None:
+        return False
+
+    try:
+        supabase.table("avatars").delete().eq(
+            "id", avatar_id
+        ).execute()
+        return True
+
+    except Exception as error:
+        st.error(f"Delete failed: {error}")
+        return False
+
+
+def save_feedback(message, rating):
+    if supabase is None:
+        return False, "Supabase is not configured."
+
+    try:
+        supabase.table("feedback").insert({
+            "message": message or None,
+            "rating": rating
+        }).execute()
+
+        return True, "Feedback submitted successfully!"
+
+    except Exception as error:
+        return False, f"Feedback failed: {error}"
+
+
+# ==========================================
+# 6. SIDEBAR NAVIGATION
+# ==========================================
+
+st.sidebar.markdown("# 🎨 AvatarCreator AI")
+st.sidebar.caption("AI Avatar Creation Studio")
 
 page = st.sidebar.radio(
     "Navigation",
@@ -170,81 +241,11 @@ page = st.sidebar.radio(
 st.sidebar.divider()
 
 if supabase:
-    st.sidebar.success("Supabase Connected")
+    st.sidebar.success("Supabase configured")
 else:
-    st.sidebar.error("Supabase Not Connected")
+    st.sidebar.error("Supabase not configured")
 
-st.sidebar.caption("Version 2.3.0")
-
-# ==========================================
-# 6. DATABASE FUNCTIONS
-# ==========================================
-
-def save_avatar(name, preset, avatar_url):
-    if supabase is None:
-        return False, "Supabase is not configured."
-
-    try:
-        result = supabase.table("avatars").insert({
-            "name": name,
-            "preset": preset,
-            "avatar_url": avatar_url or None
-        }).execute()
-
-        return True, result.data
-
-    except Exception as error:
-        return False, str(error)
-
-
-def fetch_avatars():
-    if supabase is None:
-        return []
-
-    try:
-        result = (
-            supabase.table("avatars")
-            .select("*")
-            .order("created_at", desc=True)
-            .execute()
-        )
-        return result.data
-
-    except Exception as error:
-        st.error(f"Could not load avatars: {error}")
-        return []
-
-
-def remove_avatar(avatar_id):
-    if supabase is None:
-        return False, "Supabase is not configured."
-
-    try:
-        supabase.table("avatars").delete().eq(
-            "id", avatar_id
-        ).execute()
-
-        return True, "Avatar deleted successfully."
-
-    except Exception as error:
-        return False, str(error)
-
-
-def save_feedback(message, rating):
-    if supabase is None:
-        return False, "Supabase is not configured."
-
-    try:
-        supabase.table("feedback").insert({
-            "message": message or None,
-            "rating": rating
-        }).execute()
-
-        return True, "Feedback saved successfully!"
-
-    except Exception as error:
-        return False, str(error)
-
+st.sidebar.caption(f"Version {APP_VERSION}")
 
 # ==========================================
 # 7. DASHBOARD
@@ -252,46 +253,50 @@ def save_feedback(message, rating):
 
 if page == "Dashboard":
 
-    st.markdown("""
-    <div class="hero">
-        <h1>Welcome to AvatarCreator AI ✨</h1>
-        <p>Create, customize and manage your avatar collection
-        in one creative studio.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="main-title">AvatarCreator AI</div>',
+        unsafe_allow_html=True
+    )
 
-    avatars = fetch_avatars()
+    st.markdown(
+        '<div class="subtitle">Create and manage your digital avatar studio.</div>',
+        unsafe_allow_html=True
+    )
+
+    st.write("")
+
+    avatars = get_avatars()
 
     col1, col2, col3 = st.columns(3)
 
-    with col1:
-        st.metric("Avatar Presets", len(PRESETS))
+    col1.metric("Available Styles", len(PRESETS))
+    col2.metric("Saved Avatars", len(avatars))
+    col3.metric(
+        "Database",
+        "Connected" if supabase else "Offline"
+    )
 
-    with col2:
-        st.metric("Saved Avatars", len(avatars))
-
-    with col3:
-        st.metric(
-            "Database",
-            "Connected" if supabase else "Offline"
-        )
+    st.divider()
 
     st.subheader("Explore Avatar Styles")
 
-    cols = st.columns(3)
+    columns = st.columns(3)
 
-    for index, preset in enumerate(PRESETS):
-        with cols[index % 3]:
-            with st.container(border=True):
-                st.markdown(f"## {preset['emoji']}")
-                st.subheader(preset["name"])
-                st.caption(preset["style"])
-                st.write(preset["description"])
+    for index, (preset_id, preset) in enumerate(PRESETS.items()):
 
-    st.info(
-        "Select Create Avatar from the sidebar to save "
-        "your customized avatar."
-    )
+        with columns[index % 3]:
+
+            st.markdown(
+                f"""
+                <div class="avatar-card">
+                    <div class="avatar-emoji">{preset['emoji']}</div>
+                    <h3>{preset['name']}</h3>
+                    <p>{preset['description']}</p>
+                    <small>{preset['style']}</small>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
 # ==========================================
 # 8. CREATE AVATAR
@@ -300,88 +305,81 @@ if page == "Dashboard":
 elif page == "Create Avatar":
 
     st.title("✨ Create Your Avatar")
-    st.write("Choose a style and save your avatar details.")
 
-    col1, col2 = st.columns([1, 1])
+    st.write(
+        "Choose a style, customize your avatar details, "
+        "and save your creation."
+    )
+
+    with st.form("avatar_form"):
+
+        avatar_name = st.text_input(
+            "Avatar Name",
+            placeholder="Enter your avatar name"
+        )
+
+        selected_preset = st.selectbox(
+            "Choose Avatar Style",
+            options=list(PRESETS.keys()),
+            format_func=lambda key: PRESETS[key]["name"]
+        )
+
+        avatar_url = st.text_input(
+            "Avatar Image URL (Optional)",
+            placeholder="https://example.com/avatar.png"
+        )
+
+        st.form_submit_button(
+            "Generate Preview",
+            use_container_width=True
+        )
+
+    preset = PRESETS[selected_preset]
+
+    st.divider()
+    st.subheader("Live Style Preview")
+
+    col1, col2 = st.columns([1, 2])
 
     with col1:
-
-        with st.form("avatar_form"):
-
-            avatar_name = st.text_input(
-                "Avatar Name",
-                placeholder="Enter your avatar name"
-            )
-
-            selected_preset = st.selectbox(
-                "Choose Avatar Style",
-                PRESETS,
-                format_func=lambda x: (
-                    f"{x['emoji']} {x['name']} ({x['style']})"
-                )
-            )
-
-            avatar_url = st.text_input(
-                "Avatar Image URL (optional)",
-                placeholder="https://example.com/avatar.png"
-            )
-
-            submitted = st.form_submit_button(
-                "💾 Save Avatar",
-                use_container_width=True
-            )
-
-            if submitted:
-
-                if not avatar_name.strip():
-                    st.error("Please enter an avatar name.")
-
-                elif len(avatar_name.strip()) > 100:
-                    st.error("Avatar name must be under 100 characters.")
-
-                elif avatar_url and not avatar_url.startswith("https://"):
-                    st.error("Image URL must start with https://")
-
-                else:
-                    success, result = save_avatar(
-                        avatar_name.strip(),
-                        selected_preset["id"],
-                        avatar_url.strip()
-                    )
-
-                    if success:
-                        st.success("Avatar saved successfully!")
-                        st.rerun()
-                    else:
-                        st.error(result)
-
-    with col2:
-
-        st.subheader("Avatar Preview")
-
         st.markdown(
             f"""
-            <div style="
-                background:linear-gradient(135deg,#4936a8,#176f91);
-                border-radius:20px;
-                padding:45px 20px;
-                text-align:center;
-                color:white;
-            ">
-                <div style="font-size:90px;">
-                    {selected_preset['emoji']}
-                </div>
-                <h2>{selected_preset['name']}</h2>
-                <p>{selected_preset['description']}</p>
-                <p>Style: {selected_preset['style']}</p>
+            <div class="avatar-card">
+                <div class="avatar-emoji">{preset['emoji']}</div>
+                <h3>{avatar_name or 'Your Avatar'}</h3>
+                <p>{preset['name']}</p>
             </div>
             """,
             unsafe_allow_html=True
         )
 
-        st.caption(
-            "This is a style preview, not a generated 3D model."
-        )
+    with col2:
+        st.write(f"**Style:** {preset['style']}")
+        st.write(f"**Description:** {preset['description']}")
+        st.write(f"**Preset ID:** {selected_preset}")
+
+        if st.button("Save Avatar", use_container_width=True):
+
+            if not avatar_name.strip():
+                st.warning("Please enter an avatar name.")
+
+            elif len(avatar_name.strip()) > 100:
+                st.warning("Avatar name must be under 100 characters.")
+
+            elif avatar_url and not avatar_url.startswith("https://"):
+                st.warning("Avatar URL must use HTTPS.")
+
+            else:
+                success, message = save_avatar(
+                    avatar_name.strip(),
+                    selected_preset,
+                    avatar_url.strip()
+                )
+
+                if success:
+                    st.success(message)
+                else:
+                    st.error(message)
 
 # ==========================================
 # 9. MY AVATARS
@@ -389,56 +387,54 @@ elif page == "Create Avatar":
 
 elif page == "My Avatars":
 
-    st.title("🗂️ My Avatar Collection")
+    st.title("🖼️ My Avatars")
 
-    if supabase is None:
-        st.warning("Connect Supabase to view saved avatars.")
+    avatars = get_avatars()
+
+    if not avatars:
+        st.info("No saved avatars found yet.")
 
     else:
+        st.write(f"Total saved avatars: {len(avatars)}")
 
-        avatars = fetch_avatars()
+        for avatar in avatars:
 
-        if not avatars:
-            st.info("No saved avatars yet. Create your first avatar!")
+            with st.container(border=True):
 
-        else:
+                col1, col2, col3 = st.columns([1, 3, 1])
 
-            st.write(f"Total saved avatars: {len(avatars)}")
+                preset = PRESETS.get(
+                    avatar.get("preset"),
+                    PRESETS["studio"]
+                )
 
-            for avatar in avatars:
+                with col1:
+                    st.markdown(
+                        f"<div class='avatar-emoji'>{preset['emoji']}</div>",
+                        unsafe_allow_html=True
+                    )
 
-                with st.container(border=True):
+                with col2:
+                    st.subheader(avatar.get("name", "Unnamed Avatar"))
+                    st.write(preset["name"])
+                    st.caption(
+                        str(avatar.get("created_at", "Date unavailable"))
+                    )
 
-                    col1, col2, col3 = st.columns([2, 2, 1])
+                    if avatar.get("avatar_url"):
+                        st.image(
+                            avatar["avatar_url"],
+                            width=150
+                        )
 
-                    with col1:
-                        st.subheader(avatar["name"])
-                        st.caption(f"ID: {avatar['id']}")
-
-                    with col2:
-                        st.write(f"Preset: {avatar['preset']}")
-
-                        if avatar.get("avatar_url"):
-                            st.image(
-                                avatar["avatar_url"],
-                                width=100
-                            )
-
-                    with col3:
-                        if st.button(
-                            "🗑️ Delete",
-                            key=f"delete_{avatar['id']}"
-                        ):
-
-                            success, message = remove_avatar(
-                                avatar["id"]
-                            )
-
-                            if success:
-                                st.success(message)
-                                st.rerun()
-                            else:
-                                st.error(message)
+                with col3:
+                    if st.button(
+                        "Delete",
+                        key=f"delete_{avatar['id']}"
+                    ):
+                        if delete_avatar(avatar["id"]):
+                            st.success("Avatar deleted.")
+                            st.rerun()
 
 # ==========================================
 # 10. FEEDBACK
@@ -447,10 +443,6 @@ elif page == "My Avatars":
 elif page == "Feedback":
 
     st.title("💬 Share Your Feedback")
-
-    st.write(
-        "Help us improve AvatarCreator AI."
-    )
 
     with st.form("feedback_form"):
 
@@ -463,7 +455,7 @@ elif page == "Feedback":
 
         message = st.text_area(
             "Your Feedback",
-            placeholder="Tell us about your experience..."
+            placeholder="Tell us what you think..."
         )
 
         submitted = st.form_submit_button(
@@ -473,14 +465,10 @@ elif page == "Feedback":
 
         if submitted:
 
-            if not message.strip():
-                st.error("Please enter your feedback message.")
-
-            elif len(message) > 2000:
-                st.error("Feedback must be under 2000 characters.")
+            if not message.strip() and rating is None:
+                st.warning("Please provide a rating or message.")
 
             else:
-
                 success, result = save_feedback(
                     message.strip(),
                     rating
@@ -499,33 +487,24 @@ elif page == "API Status":
 
     st.title("⚙️ Application Status")
 
-    st.subheader("Application")
+    st.write(f"**Application:** {APP_NAME}")
+    st.write(f"**Version:** {APP_VERSION}")
+    st.write(
+        f"**Current UTC Time:** "
+        f"{datetime.now(timezone.utc).isoformat()}"
+    )
 
-    st.success("Streamlit application is running.")
-
-    st.write({
-        "Application": "AvatarCreator AI",
-        "Version": "2.3.0",
-        "Timestamp": datetime.now(
-            timezone.utc
-        ).isoformat()
-    })
-
-    st.subheader("Supabase")
+    st.divider()
 
     if supabase:
-
         st.success("Supabase client initialized.")
 
         if st.button("Test Database Connection"):
 
             try:
-                result = (
-                    supabase.table("avatars")
-                    .select("id")
-                    .limit(1)
-                    .execute()
-                )
+                supabase.table("avatars").select(
+                    "id"
+                ).limit(1).execute()
 
                 st.success("Database query successful!")
 
@@ -535,16 +514,10 @@ elif page == "API Status":
     else:
         st.error("Supabase credentials are missing.")
 
-    st.subheader("Available Features")
-
-    st.write("""
-    - Avatar presets
-    - Avatar information storage
-    - Saved avatar collection
-    - Avatar deletion
-    - Feedback storage
-    - Supabase database integration
-    """)
+    st.info(
+        "This application uses Streamlit directly. "
+        "It does not start the Flask development server."
+    )
 
 # ==========================================
 # 12. FOOTER
@@ -553,6 +526,6 @@ elif page == "API Status":
 st.divider()
 
 st.markdown(
-    "<center>Made with ❤️ using Streamlit and Supabase</center>",
+    "<center>🎨 AvatarCreator AI | Built with Streamlit and Supabase</center>",
     unsafe_allow_html=True
 )
