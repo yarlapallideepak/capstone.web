@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1020">
+  <meta name="description" content="AvatarCreator AI — craft, customize, and export your own avatar.">
+  <title>AvatarCreator AI — Avatar Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/" aria-label="AvatarCreator AI home">
+      <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9c8cff"/><stop offset="1" stop-color="#5ce1c3"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="12" fill="url(#brandGrad)"/><path d="M12 27 20 11l8 16h-5l-3-7-3 7z" fill="#11152a"/></svg></span>
+      <span class="brand-copy"><strong>avatar<span>creator</span></strong><small>AI STUDIO</small></span>
+    </a>
+    <div class="workspace-switch"><span class="workspace-icon">AC</span><span><b>Personal workspace</b><small>Free plan</small></span><span class="chevron">⌄</span></div>
+    <p class="nav-label">WORKSPACE</p>
+    <nav class="nav-menu">
+      <button class="nav-item active" data-view="studio"><span class="nav-icon">✳</span> Avatar Studio <span class="nav-dot"></span></button>
+      <button class="nav-item" data-view="gallery"><span class="nav-icon">▦</span> My creations <span class="nav-count" id="savedCount">0</span></button>
+      <button class="nav-item" data-view="presets"><span class="nav-icon">◈</span> Style presets</button>
+    </nav>
+    <p class="nav-label tools-label">TOOLS</p>
+    <nav class="nav-menu">
+      <button class="nav-item" data-view="brandkit"><span class="nav-icon">◉</span> Brand kit <span class="soon">SOON</span></button>
+      <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card"><div class="help-spark">✦</div><b>Make it yours.</b><p>Small details make a memorable avatar.</p><button id="helpButton">Explore quick tips <span>↗</span></button></div>
+      <div class="user-profile"><div class="user-avatar">LD</div><div><b>Creator account</b><small>Local workspace</small></div><button class="more-button" aria-label="More account options">•••</button></div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation">☰</button>
+      <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><b id="breadcrumbCurrent">Avatar Studio</b></div>
+      <div class="topbar-right"><span class="status-pill"><i></i> All changes saved locally</span><button class="icon-button" id="themeToggle" aria-label="Toggle color theme">☼</button><button class="top-avatar" title="Creator account">LD</button></div>
+    </header>
+
+    <section class="page-view" id="studioView">
+      <div class="page-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR CREATIVE WORKSPACE</div><h1>Avatar <span class="gradient-text">Studio</span></h1><p class="subheading">Build a digital identity that feels unmistakably you.</p></div>
+        <div class="heading-actions"><button class="button button-ghost" id="randomizeTop">⤨ <span>Surprise me</span></button><button class="button button-primary" id="saveTop"><span>＋</span> Save avatar</button></div>
+      </div>
+
+      <div class="studio-grid">
+        <section class="editor-panel panel">
+          <div class="panel-header"><div><h2>Customize your avatar</h2><p>Fine-tune the details, make it yours.</p></div><span class="step-chip"><span class="live-dot"></span> LIVE EDITOR</span></div>
+          <div class="field-group">
+            <div class="field-title"><label>Choose a style</label><span class="muted" id="styleLabel">Studio Portrait</span></div>
+            <div class="preset-row" id="presetRow">
+              <button class="preset-card selected" data-preset="studio"><span class="preset-art preset-studio"><span class="mini-face">●</span></span><span>Studio</span></button>
+              <button class="preset-card" data-preset="pixel"><span class="preset-art preset-pixel"><span class="mini-face">◆</span></span><span>Pixel pop</span></button>
+              <button class="preset-card" data-preset="soft"><span class="preset-art preset-soft"><span class="mini-face">✿</span></span><span>Soft pastel</span></button>
+              <button class="preset-card" data-preset="midnight"><span class="preset-art preset-midnight"><span class="mini-face">✦</span></span><span>Midnight</span></button>
+              <button class="preset-card" data-preset="sunrise"><span class="preset-art preset-sunrise"><span class="mini-face">☀</span></span><span>Sunrise</span></button>
+              <button class="preset-card" data-preset="mint"><span class="preset-art preset-mint"><span class="mini-face">❋</span></span><span>Mint mode</span></button>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-title"><label for="avatarName">Avatar name</label><span class="muted">OPTIONAL</span></div>
+            <input class="text-input" id="avatarName" maxlength="40" value="My Creative Self" placeholder="Give your avatar a name">
+          </div>
+          <div class="field-group">
+            <div class="field-title"><label>Appearance</label><span class="muted">PERSONALIZE</span></div>
+            <div class="control-grid">
+              <div class="control-item"><label for="skinTone">Skin tone</label><div class="select-wrap"><select id="skinTone"><option value="#f2c7a5">Warm beige</option><option value="#dba17b">Golden tan</option><option value="#b87551">Caramel</option><option value="#8c5138">Deep brown</option><option value="#f5d9c5">Fair peach</option><option value="#6b3f2b">Espresso</option></select></div></div>
+              <div class="control-item"><label for="hairStyle">Hair style</label><div class="select-wrap"><select id="hairStyle"><option value="wavy">Wavy bob</option><option value="short">Short crop</option><option value="curly">Curly</option><option value="long">Long hair</option><option value="bald">Buzz cut</option></select></div></div>
+              <div class="control-item"><label for="expression">Expression</label><div class="select-wrap"><select id="expression"><option value="smile">Friendly smile</option><option value="cool">Confident</option><option value="happy">Big smile</option><option value="calm">Calm</option></select></div></div>
+              <div class="control-item"><label for="accessory">Accessory</label><div class="select-wrap"><select id="accessory"><option value="none">None</option><option value="glasses">Round glasses</option><option value="sunglasses">Sunglasses</option><option value="earrings">Earrings</option><option value="headphones">Headphones</option></select></div></div>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-title"><label>Color palette</label><span class="muted">BACKGROUND</span></div>
+            <div class="swatch-row" id="swatchRow">
+              <button class="swatch active" data-color="#c8c0ff" style="--swatch:#c8c0ff" aria-label="Lavender background"></button>
+              <button class="swatch" data-color="#b8f0df" style="--swatch:#b8f0df" aria-label="Mint background"></button>
+              <button class="swatch" data-color="#ffd4b8" style="--swatch:#ffd4b8" aria-label="Peach background"></button>
+              <button class="swatch" data-color="#b9d9ff" style="--swatch:#b9d9ff" aria-label="Sky background"></button>
+              <button class="swatch" data-color="#f6c6dd" style="--swatch:#f6c6dd" aria-label="Pink background"></button>
+              <button class="swatch" data-color="#202944" style="--swatch:#202944" aria-label="Midnight background"></button>
+              <label class="custom-color" title="Choose custom background"><input type="color" id="customColor" value="#c8c0ff"><span>＋</span></label>
+            </div>
+          </div>
+          <div class="editor-footer"><span class="autosave"><span>✓</span> Auto-updating preview</span><button class="button button-ghost button-small" id="resetButton">↺ Reset</button></div>
+        </section>
+
+        <section class="preview-column">
+          <div class="preview-panel panel">
+            <div class="preview-head"><div><h2>Live preview</h2><p>Your avatar, in real time.</p></div><button class="icon-button" id="fullscreenButton" title="Focus preview" aria-label="Focus preview">⛶</button></div>
+            <div class="avatar-stage" id="avatarStage">
+              <div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div><div class="stage-spark spark-a">✦</div><div class="stage-spark spark-b">✧</div>
+              <div id="avatarCanvas" class="avatar-canvas" aria-label="Avatar preview"></div>
+              <div class="stage-label"><span class="live-dot"></span> LIVE PREVIEW</div>
+            </div>
+            <div class="avatar-meta"><div><span class="avatar-meta-label">CURRENT CREATION</span><h3 id="previewName">My Creative Self</h3><p><span class="tiny-spark">✦</span> <span id="previewStyle">Studio Portrait</span> <span class="meta-dot">·</span> Custom avatar</p></div><span class="quality-badge">HD READY</span></div>
+            <div class="export-actions"><button class="button button-primary export-main" id="downloadPng"><span>↓</span> Export PNG <span class="button-subtext">· 1024px</span></button><button class="button button-ghost" id="downloadSvg">SVG</button></div>
+            <p class="export-note">Your creation stays in this browser. No account needed.</p>
+          </div>
+          <div class="tip-banner"><span class="tip-icon">✦</span><div><b>Pro tip</b><p>Use a simple background for a profile picture that stands out everywhere.</p></div><button id="dismissTip" aria-label="Dismiss tip">×</button></div>
+        </section>
+      </div>
+      <section class="bottom-strip"><div><span class="strip-icon">◈</span><div><b>Made for your digital identity</b><p>Profile pictures, creator pages, portfolio mockups and more.</p></div></div><button class="text-button" id="viewGallery">View your creations <span>→</span></button></section>
+    </section>
+
+    <section class="page-view hidden" id="galleryView">
+      <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR COLLECTION</div><h1>My <span class="gradient-text">creations</span></h1><p class="subheading">Your saved avatars, ready to revisit or export.</p></div><button class="button button-primary" id="newAvatar">＋ Create new avatar</button></div>
+      <div class="gallery-toolbar"><span id="gallerySummary">0 saved avatars</span><button class="button button-ghost button-small" id="clearGallery">Clear collection</button></div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+      <div class="empty-state" id="emptyGallery"><div class="empty-art">✳</div><h2>Your gallery is waiting</h2><p>Create an avatar in the studio and save it here. Your designs stay on this device.</p><button class="button button-primary" id="emptyCreate">Create your first avatar</button></div>
+    </section>
+
+    <section class="page-view hidden" id="presetsView">
+      <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> ONE CLICK INSPIRATION</div><h1>Style <span class="gradient-text">presets</span></h1><p class="subheading">Pick a mood, then customize every detail.</p></div></div>
+      <div class="preset-library" id="presetLibrary"></div>
+    </section>
+
+    <section class="page-view hidden" id="brandkitView">
+      <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> COMING SOON</div><h1>Brand <span class="gradient-text">kit</span></h1><p class="subheading">A consistent visual identity for your creator brand.</p></div></div>
+      <div class="coming-panel panel"><div class="coming-icon">◉</div><h2>Your brand, beautifully consistent.</h2><p>Brand colors, avatar variations and export presets are planned for a future release.</p><button class="button button-primary" id="backToStudio">Back to Avatar Studio</button></div>
+    </section>
+
+    <section class="page-view hidden" id="settingsView">
+      <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> PREFERENCES</div><h1>Studio <span class="gradient-text">settings</span></h1><p class="subheading">Manage your local workspace and app preferences.</p></div></div>
+      <div class="settings-card panel"><h2>Workspace preferences</h2><div class="setting-row"><div><b>Local-first storage</b><p>Saved avatars are stored in this browser on your device.</p></div><span class="setting-state">Enabled</span></div><div class="setting-row"><div><b>Preview updates</b><p>Changes are reflected immediately while you customize.</p></div><span class="setting-state">Enabled</span></div><div class="setting-row"><div><b>Reset workspace</b><p>Remove saved creations from this browser.</p></div><button class="button button-ghost button-small" id="settingsClear">Clear saved avatars</button></div><div class="settings-note">This capstone demo generates stylized vector avatars locally. It does not upload photos or call a third-party image-generation API.</div></div>
+    </section>
+    <footer class="app-footer"><span>© 2026 AvatarCreator AI</span><span>Crafted for creative people <span class="footer-heart">✦</span></span><span><i class="footer-status"></i> System operational</span></footer>
+  </main>
+</div>
+
+<div class="toast-region" id="toastRegion" aria-live="polite"></div>
+<div class="modal-backdrop hidden" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle"><div class="modal panel"><button class="modal-close" id="closeSaveModal" aria-label="Close">×</button><div class="modal-symbol">✦</div><h2 id="saveModalTitle">Save this creation?</h2><p>Your avatar will be saved in this browser so you can come back to it later.</p><label for="saveName">Creation name</label><input class="text-input" id="saveName" maxlength="40"><div class="modal-actions"><button class="button button-ghost" id="cancelSave">Cancel</button><button class="button button-primary" id="confirmSave">Save avatar</button></div></div></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
